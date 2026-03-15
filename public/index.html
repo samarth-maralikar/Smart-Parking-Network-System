@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SmartPark | Premium Parking</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+
+<body>
+    <div id="app">
+        <!-- Auth Section -->
+        <div id="auth-page" class="container">
+            <div class="card" style="margin-top: 2rem;">
+                <h1 style="text-align: center; color: var(--primary);">SmartPark</h1>
+                <p style="text-align: center; color: var(--text-muted); margin-bottom: 2rem;">Premium Parking Management
+                </p>
+
+                <div id="login-form">
+                    <input type="email" id="login-email" placeholder="Email" value="john@gmail.com">
+                    <input type="password" id="login-pass" placeholder="Password" value="pass123">
+                    <button class="btn" onclick="app.login()">Login</button>
+                    <p style="text-align: center; margin-top: 1rem;">
+                        <a href="#" onclick="app.showRegister()"
+                            style="color: var(--primary); font-size: 0.9rem;">Create Account</a>
+                    </p>
+                </div>
+
+                <div id="register-form" class="hidden">
+                    <input type="text" id="reg-name" placeholder="Full Name">
+                    <input type="email" id="reg-email" placeholder="Email">
+                    <input type="password" id="reg-pass" placeholder="Password">
+                    <select id="reg-role">
+                        <option value="driver">Driver</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                    <button class="btn" onclick="app.register()">Register</button>
+                    <p style="text-align: center; margin-top: 1rem;">
+                        <a href="#" onclick="app.showLogin()" style="color: var(--primary); font-size: 0.9rem;">Back to
+                            Login</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Driver Dashboard -->
+        <div id="driver-dashboard" class="container hidden">
+            <header style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <h2>Find Parking</h2>
+                    <input type="text" id="search-parking" placeholder="Search by name..."
+                        onkeyup="app.filterParking()">
+                </div>
+                <button class="btn btn-secondary" onclick="app.logout()"
+                    style="width: auto; padding: 0.5rem 1rem;">Logout</button>
+            </header>
+            <div id="parking-list"></div>
+        </div>
+
+        <!-- Parking Detail -->
+        <div id="parking-detail" class="container hidden">
+            <button class="btn btn-secondary" onclick="app.showDashboard()" style="width: auto; margin-bottom: 1rem;">←
+                Back</button>
+            <div id="detail-content"></div>
+        </div>
+
+        <!-- Booking Modal -->
+        <div id="booking-modal" class="container hidden"
+            style="position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 2000; display: flex; align-items: center;">
+            <div class="card" style="width: 100%;">
+                <h3>Book Slot <span id="modal-slot-code"></span></h3>
+                <label>Select Vehicle</label>
+                <select id="modal-vehicle"></select>
+                <label>Duration</label>
+                <select id="modal-duration" onchange="app.updatePrice()">
+                    <option value="1">1 Hour</option>
+                    <option value="2">2 Hours</option>
+                    <option value="3">3 Hours</option>
+                </select>
+                <div style="margin: 1rem 0; font-size: 1.1rem; font-weight: 600;">
+                    Total: ₹ <span id="modal-price">0</span>
+                </div>
+                <button class="btn" onclick="app.confirmBooking()">Confirm Booking</button>
+                <button class="btn btn-secondary" onclick="app.closeModal()">Cancel</button>
+            </div>
+        </div>
+
+        <!-- QR Scan Page -->
+        <div id="qr-scan-page" class="container hidden">
+            <h2>Scan Gate QR</h2>
+            <div class="card">
+                <div id="reader" style="width: 100%;"></div>
+                <p id="qr-msg" style="text-align: center; margin-top: 1rem; color: var(--primary); font-weight: 600;">
+                </p>
+            </div>
+        </div>
+
+        <!-- History Page -->
+        <div id="history-page" class="container hidden">
+            <h2>Booking History</h2>
+            <div id="history-list"></div>
+        </div>
+
+        <!-- Admin Dashboard -->
+        <div id="admin-dashboard" class="container hidden">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2>Admin Panel</h2>
+                <button class="btn btn-secondary" onclick="app.logout()"
+                    style="width: auto; padding: 0.5rem 1rem;">Logout</button>
+            </div>
+            <select id="admin-parking-selector" onchange="app.loadAdminMonitor()"></select>
+
+            <div class="card">
+                <h3>Slot Monitor</h3>
+                <div id="admin-slot-grid" class="grid"></div>
+            </div>
+
+            <div class="card">
+                <h3>Revenue</h3>
+                <div style="display: flex; justify-content: space-between;">
+                    <div>Today: <span id="rev-daily" style="font-weight: 700; color: var(--success);">₹0</span></div>
+                    <div>Monthly: <span id="rev-monthly" style="font-weight: 700; color: var(--success);">₹0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Gate Control</h3>
+                <button class="btn btn-outline" onclick="app.manualGate()">Open Gate Now</button>
+            </div>
+
+            <div class="card" id="gate-qr-card">
+                <h3>Gate QR Code</h3>
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 1rem;">
+                    <div id="gate-qr-container" style="background: white; padding: 1rem; border-radius: 8px;"></div>
+                    <p id="gate-qr-text" style="font-size: 0.8rem; color: var(--text-muted);"></p>
+                    <button class="btn btn-secondary" onclick="app.printQr()">Print Gate Sign</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Bookings</h3>
+                <div id="admin-bookings" style="font-size: 0.85rem; overflow-x: auto;"></div>
+            </div>
+
+            <div class="card">
+                <h3>Entry Logs</h3>
+                <div id="admin-logs" style="font-size: 0.85rem; overflow-x: auto;"></div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <nav id="bottom-nav" class="nav-bottom hidden">
+            <a href="#" class="nav-item" onclick="app.showDashboard()" id="nav-home">Home</a>
+            <a href="#" class="nav-item" onclick="app.showHistory()" id="nav-history">History</a>
+            <a href="#" class="nav-item" onclick="app.showScan()" id="nav-scan">Scan</a>
+        </nav>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>
